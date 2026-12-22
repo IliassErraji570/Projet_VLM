@@ -1,0 +1,11 @@
+{
+  "seed": 42,
+  "models": ["qwen", "smolvlm"],
+  "batch_size": 8,
+  "benchmark_images": 40,
+  "bootstrap": 1000,
+  "datasets": {
+    "flickr8k_expert": {"points": 4, "pairs_per_image": 2},
+    "agiqa": {"points": 5, "human_range": [0, 5]}
+  }
+}
