@@ -1,0 +1,17 @@
+[
+  {
+    "image": "AttnGAN_normal_174.jpg",
+    "texte": "ancient golden chrome finish skateboard , close-up",
+    "humain": 0.71
+  },
+  {
+    "image": "glide_normal_014.jpg",
+    "texte": "a small leopard gecko",
+    "humain": 2.85
+  },
+  {
+    "image": "sd1.5_lowstep_144.jpg",
+    "texte": "pendant of a silver starfish necklace, close-up",
+    "humain": 4.04
+  }
+]
