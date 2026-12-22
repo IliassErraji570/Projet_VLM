@@ -70,7 +70,7 @@ Ces exemples ont été choisis pour illustrer les erreurs. Ils ne mesurent pas l
 
 ## 8. Démonstration
 
-[1:30] Avant la présentation : lancer lancer_demo.bat et noter une première image, pour que le modèle soit déjà chargé.
+[1:30] Avant la présentation : lancer lancer_demo.bat et juger une première image, pour que le modèle soit déjà chargé.
 
 1. Onglet Juger : cliquer sur l'exemple de l'étoile de mer, puis sur Juger. Verdict vert, P(oui) proche de 100 %.
 
