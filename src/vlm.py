@@ -43,6 +43,18 @@ def load_image(path_or_image):
     return img
 
 
+def compute_dtype(key, device):
+    """Type de calcul : bf16 par défaut.
+
+    Les cartes sans bf16 natif (génération Turing : GTX 16xx, RTX 20xx, T4 de Colab) l'émulent. Qwen y devient
+    environ 7 fois plus lent (38 s contre 5,6 s par notation sur une GTX 1650), alors que float16 donne les mêmes
+    scores. SmolVLM reste plus rapide en bf16 émulé : il le garde.
+    """
+    if device == "cuda" and key == "qwen" and not torch.cuda.is_bf16_supported(including_emulation=False):
+        return torch.float16
+    return torch.bfloat16
+
+
 class VLM:
     def __init__(self, key, precision="bf16"):
         if precision not in PRECISIONS:
@@ -52,6 +64,7 @@ class VLM:
             raise RuntimeError("Les versions 8 bits et 4 bits demandent une carte NVIDIA : choisissez la précision normale.")
         path = ROOT / "models" / key
         self.key, self.precision = key, precision
+        self.dtype = compute_dtype(key, self.device)
         self.processor = AutoProcessor.from_pretrained(path, local_files_only=True)
         self.tokenizer = self.processor.tokenizer
         self.tokenizer.padding_side = "left"
@@ -60,10 +73,10 @@ class VLM:
             quant = BitsAndBytesConfig(load_in_8bit=True)
         elif precision == "nf4":
             quant = BitsAndBytesConfig(
-                load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_compute_dtype=torch.bfloat16
+                load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_compute_dtype=self.dtype
             )
         self.model = AutoModelForImageTextToText.from_pretrained(
-            path, local_files_only=True, dtype=torch.bfloat16, quantization_config=quant, device_map={"": self.device}
+            path, local_files_only=True, dtype=self.dtype, quantization_config=quant, device_map={"": self.device}
         ).eval()
 
     def _inputs(self, images, prompts, prefix=""):
@@ -76,7 +89,7 @@ class VLM:
         batch = self.processor(
             text=texts, images=[[i] for i in images], padding=True, return_tensors="pt", **kwargs
         ).to(self.model.device)
-        return {k: v.to(torch.bfloat16) if v.is_floating_point() else v for k, v in batch.items()}
+        return {k: v.to(self.dtype) if v.is_floating_point() else v for k, v in batch.items()}
 
     def _token_ids(self, words):
         """Identifiants des variantes à un seul token (« 4 », «  4 », « Yes »...)."""

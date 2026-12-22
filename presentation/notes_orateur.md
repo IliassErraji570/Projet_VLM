@@ -72,11 +72,13 @@ Ces exemples ont été choisis pour illustrer les erreurs. Ils ne mesurent pas l
 
 [1:30] Avant la présentation : lancer lancer_demo.bat et noter une première image, pour que le modèle soit déjà chargé.
 
-1. Cliquer sur l'exemple de l'étoile de mer, puis sur Noter : P(oui) est proche de 100 %.
+1. Onglet Juger : cliquer sur l'exemple de l'étoile de mer, puis sur Juger. Verdict vert, P(oui) proche de 100 %.
 
-2. Remplacer le texte par « a red car parked on the beach », puis Noter : P(oui) tombe près de zéro.
+2. Remplacer le texte par « a red car parked on the beach », puis Juger : verdict rouge, P(oui) près de zéro.
 
-3. Remettre le bon texte, choisir 4 bits, puis Noter : comparer le score et la mémoire affichée.
+3. Remettre le bon texte, onglet Comparer les précisions, puis Comparer : même P(oui) en 4 bits, avec environ deux fois moins de mémoire.
+
+Sur une GTX 1650, compter environ 5 secondes par jugement avec Qwen, et 15 secondes pour la comparaison.
 
 Écrire les textes en anglais.
 
