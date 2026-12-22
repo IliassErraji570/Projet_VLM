@@ -1,0 +1,18 @@
+{
+  "flickr8k_expert": {
+    "pairs": 997,
+    "images": 500,
+    "human_mean": 1.6091608157806754,
+    "human_agreement": {
+      "leave_one_out": 0.8155546255865717,
+      "pairwise": 0.7827173038717512
+    },
+    "text_length_spearman": -0.1477134076929158
+  },
+  "agiqa": {
+    "pairs": 1000,
+    "images": 1000,
+    "human_mean": 2.4874366057560002,
+    "text_length_spearman": -0.12117114021572782
+  }
+}
