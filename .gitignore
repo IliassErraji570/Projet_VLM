@@ -8,3 +8,4 @@ __pycache__/
 .ipynb_checkpoints/
 data/network_ledger.json
 Projet_etudiant_IA_generative_visuelle*.pdf
+results/figures/gallery_flickr8k_expert.png
