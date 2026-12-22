@@ -1,8 +1,9 @@
-"""Démo : un petit VLM juge si une image correspond à un texte, avec choix du modèle et de la quantification.
+"""Démo : un petit VLM vérifie si une image correspond à une description, avec choix du modèle et de la quantification.
 
 Lancer :  python demo/app.py   puis ouvrir http://127.0.0.1:7860
 Options : --ouvrir (ouvre le navigateur), --share (lien public Gradio, pour Colab).
 """
+import html
 import json
 import os
 import sys
@@ -16,16 +17,19 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 import gradio as gr
-import torch
 
 from vlm import MODEL_NAMES, VLM, load_image
 
-PRECISION_LABELS = {"Normale (16 bits)": "bf16", "8 bits (int8)": "int8", "4 bits (nf4)": "nf4"}
+PRECISION_LABELS = {"Normale (16 bits)": "bf16", "8 bits": "int8", "4 bits": "nf4"}
 PRECISION_NAMES = {v: k for k, v in PRECISION_LABELS.items()}
 MODEL_LABELS = {v: k for k, v in MODEL_NAMES.items()}
 MAX_LOADED = 2  # deux modèles en mémoire au plus : Qwen normal + Qwen 4 bits tiennent dans 4 Go
 _cache = OrderedDict()
 
+GREEN, AMBER, RED = "#15803d", "#b45309", "#b91c1c"
+
+
+# ---------- Modèles ----------
 
 def get_vlm(key, precision):
     """Garde les derniers modèles chargés : passer de 16 bits à 4 bits ne recharge rien."""
@@ -48,7 +52,7 @@ def _check(image, text):
     if image is None:
         raise gr.Error("Ajoutez une image.")
     if not (text or "").strip():
-        raise gr.Error("Écrivez un texte à comparer, en anglais.")
+        raise gr.Error("Écrivez une description en anglais.")
     return load_image(image), text.strip()
 
 
@@ -56,29 +60,57 @@ def _judge(vlm, img, text):
     t = time.perf_counter()
     yes, _ = vlm.score_yesno([img], [text])
     note, _, _ = vlm.score_scale([img], [text], 5)
-    return yes[0], note[0], (time.perf_counter() - t) * 1000
+    return yes[0], note[0], time.perf_counter() - t
+
+
+# ---------- Mise en forme ----------
+
+def fr(x, digits=1):
+    """Nombre au format français : virgule décimale, espace pour les milliers."""
+    return f"{x:,.{digits}f}".replace(",", " ").replace(".", ",")
 
 
 def _verdict(p):
     if p >= 0.7:
-        return "✅ L'image correspond au texte"
+        return "L'image correspond à la description", GREEN
     if p <= 0.3:
-        return "❌ L'image ne correspond pas au texte"
-    return "⚠️ Correspondance incertaine"
+        return "L'image ne correspond pas à la description", RED
+    return "Correspondance incertaine", AMBER
+
+
+def _seconds(s):
+    return f"{fr(s * 1000, 0)} ms" if s < 1 else f"{fr(s, 1)} s"
+
+
+EMPTY = (
+    '<div class="card empty">Choisissez une image et écrivez une description en anglais, '
+    "puis cliquez sur <b>Évaluer</b>.<br>Le premier calcul charge le modèle et prend plus de temps.</div>"
+)
+EMPTY_COMPARE = (
+    '<div class="card empty">Le même couple image-description est évalué dans chaque précision, '
+    "pour montrer ce que change la compression du modèle.</div>"
+)
 
 
 def judge(image, text, model_label, precision_label):
     img, text = _check(image, text)
     vlm = get_vlm(MODEL_LABELS[model_label], PRECISION_LABELS[precision_label])
-    p, note, ms = _judge(vlm, img, text)
-    details = (
-        f"## {_verdict(p)}\n"
-        f"| P(oui) | Note de 1 à 5 | Mémoire des poids | Temps |\n|---|---|---|---|\n"
-        f"| **{p:.1%}** | {note:.2f} | {vlm.weights_mb:.0f} Mo | {ms:.0f} ms |\n\n"
-        f"<small>{model_label} · {precision_label}. P(oui) est la mesure la plus fiable : "
-        f"la note chiffrée est souvent trop généreuse.</small>"
-    )
-    return {"Correspond": p, "Ne correspond pas": 1 - p}, details
+    p, note, seconds = _judge(vlm, img, text)
+    verdict, color = _verdict(p)
+    return f"""
+<div class="card">
+  <div class="verdict" style="color:{color}">{verdict}</div>
+  <div class="score">{fr(p * 100)} %</div>
+  <div class="caption">Probabilité que le modèle réponde « oui »</div>
+  <div class="bar"><div style="width:{p * 100:.1f}%;background:{color}"></div></div>
+  <div class="metrics">
+    <div><span>Note de 1 à 5</span><b>{fr(note, 2)}</b></div>
+    <div><span>Mémoire du modèle</span><b>{fr(vlm.weights_mb, 0)} Mo</b></div>
+    <div><span>Temps de calcul</span><b>{_seconds(seconds)}</b></div>
+  </div>
+  <div class="foot">{html.escape(model_label)}, précision {html.escape(precision_label.lower())}.
+  La probabilité de « oui » est la mesure la plus fiable : la note de 1 à 5 est souvent trop généreuse.</div>
+</div>"""
 
 
 def compare(image, text, model_label, with_int8, progress=gr.Progress()):
@@ -87,98 +119,133 @@ def compare(image, text, model_label, with_int8, progress=gr.Progress()):
     precisions = ["bf16", "int8", "nf4"] if with_int8 else ["bf16", "nf4"]
     rows = []
     for i, precision in enumerate(precisions):
-        progress(i / len(precisions), desc=f"{PRECISION_NAMES[precision]}…")
+        progress(i / len(precisions), desc=f"Précision {PRECISION_NAMES[precision].lower()}")
         vlm = get_vlm(key, precision)
-        p, note, ms = _judge(vlm, img, text)
-        rows.append([PRECISION_NAMES[precision], round(p * 100, 1), round(note, 2), round(vlm.weights_mb), round(ms)])
+        p, note, seconds = _judge(vlm, img, text)
+        rows.append((precision, p, note, vlm.weights_mb, seconds))
+
+    body = ""
+    for precision, p, note, mb, seconds in rows:
+        _, color = _verdict(p)
+        body += f"""
+    <tr>
+      <td>{PRECISION_NAMES[precision]}</td>
+      <td><div class="cell-bar"><div style="width:{p * 100:.1f}%;background:{color}"></div></div>{fr(p * 100)} %</td>
+      <td>{fr(note, 2)}</td><td>{fr(mb, 0)} Mo</td><td>{_seconds(seconds)}</td>
+    </tr>"""
     ref, q4 = rows[0], rows[-1]
-    summary = (
-        f"**4 bits par rapport à la précision normale :** mémoire {q4[3] / ref[3] - 1:+.0%}, "
-        f"P(oui) {q4[1] - ref[1]:+.1f} point(s).\n\n"
-        "<small>Sur les 2 000 couples du projet, Qwen en 4 bits garde le même accord avec les humains "
-        "(Spearman 0,65 contre 0,64) avec deux fois moins de mémoire. SmolVLM, plus petit, résiste moins bien.</small>"
-    )
-    return rows, summary
-
-
-def caption(image, model_label, precision_label):
-    if image is None:
-        raise gr.Error("Ajoutez une image.")
-    vlm = get_vlm(MODEL_LABELS[model_label], PRECISION_LABELS[precision_label])
-    t = time.perf_counter()
-    text = vlm.caption(image)
-    ms = (time.perf_counter() - t) * 1000
-    return f"### {text}\n\n<small>{model_label} · {precision_label} · {ms:.0f} ms</small>"
+    gain = 1 - q4[3] / ref[3]
+    delta = (q4[1] - ref[1]) * 100
+    return f"""
+<div class="card">
+  <table class="compare">
+    <thead><tr><th>Précision</th><th>Probabilité de « oui »</th><th>Note /5</th><th>Mémoire</th><th>Temps</th></tr></thead>
+    <tbody>{body}</tbody>
+  </table>
+  <div class="summary">En 4 bits, le modèle occupe <b>{fr(gain * 100, 0)} % de mémoire en moins</b>,
+  et la probabilité de « oui » varie de <b>{fr(delta)} point{"s" if abs(delta) >= 2 else ""}</b>.</div>
+  <div class="foot">Sur les 2 000 couples du projet, Qwen en 4 bits garde le même accord avec les humains
+  (corrélation de Spearman de 0,65 contre 0,64). SmolVLM, plus petit, résiste moins bien à la compression.</div>
+</div>"""
 
 
 def examples():
     folder = ROOT / "demo" / "exemples"
     items = json.loads((folder / "exemples.json").read_text(encoding="utf-8"))
-    return [[str(folder / e["image"]), e["texte"]] for e in items]
+    rows = [[str(folder / e["image"]), e["texte"]] for e in items]
+    level = lambda h: "Accord faible" if h < 1.5 else "Accord moyen" if h < 3.5 else "Accord fort"
+    labels = [f"{level(e['humain'])} · note humaine {fr(e['humain'])} / 5" for e in items]
+    return rows, labels
 
 
 ABOUT = """
-### Méthode
-1. Le modèle reçoit l'image et la question : *Does this image show "…"? Answer with only yes or no.*
-2. On lit la probabilité du prochain mot : **P(oui)** est le score. Aucun texte n'est généré, le calcul est déterministe.
-3. Sur 2 000 couples déjà notés par des humains (Flickr8k-Expert et AGIQA-3K), on compare les classements
-   avec la **corrélation de Spearman** (1 = même ordre que les humains, 0 = aucun lien).
+**Principe.** Le modèle reçoit l'image et la question *Does this image show "…"? Answer with only yes or no.*
+Le score est la probabilité qu'il réponde « yes ». Aucun texte n'est généré : le résultat est le même à chaque essai.
 
-### Résultats (question oui/non)
+**Évaluation.** Sur 2 000 couples image-texte déjà notés par des humains (Flickr8k-Expert et AGIQA-3K), les classements
+du modèle et des humains sont comparés avec la corrélation de Spearman : 1 signifie le même ordre, 0 aucun lien.
+
 | Modèle | Précision | Photos | Images générées | Mémoire |
 |---|---|---|---|---|
 | Qwen3.5-0.8B | normale | 0,64 | 0,65 | 1 706 Mo |
-| Qwen3.5-0.8B | **4 bits** | **0,65** | **0,66** | **868 Mo** |
+| Qwen3.5-0.8B | 4 bits | 0,65 | 0,66 | 868 Mo |
 | SmolVLM-256M | normale | 0,56 | 0,60 | 522 Mo |
 | SmolVLM-256M | 4 bits | 0,50 | 0,39 | 237 Mo |
 
-Repère : accord entre experts humains = 0,82. Avec une image grise, la corrélation tombe à 0 : le modèle regarde vraiment l'image.
+Pour comparaison, deux experts humains s'accordent à 0,82. Avec une image grise, la corrélation tombe à 0 :
+le modèle regarde réellement l'image.
 
-**Limite :** un premier filtre utile, pas un juge final. Textes en anglais uniquement.
+**Limites.** C'est un premier filtre, pas un juge final. Les descriptions doivent être écrites en anglais.
 """
 
+CSS = """
+.gradio-container { max-width: 1180px !important; margin: 0 auto; }
+.hero h1 { font-size: 1.9rem; font-weight: 700; margin: 0.2rem 0 0.3rem; }
+.hero p { font-size: 1.02rem; color: var(--body-text-color-subdued); margin: 0; }
+.card { border: 1px solid var(--border-color-primary); border-radius: 12px; padding: 22px 24px;
+        background: var(--background-fill-primary); line-height: 1.5; }
+.card.empty { color: var(--body-text-color-subdued); text-align: center; padding: 48px 24px; }
+.verdict { font-size: 1.15rem; font-weight: 600; }
+.score { font-size: 3rem; font-weight: 700; line-height: 1.1; margin-top: 10px; }
+.caption { color: var(--body-text-color-subdued); font-size: 0.92rem; }
+.bar, .cell-bar { background: var(--background-fill-secondary); border-radius: 999px; overflow: hidden; }
+.bar { height: 10px; margin: 14px 0 20px; }
+.bar > div, .cell-bar > div { height: 100%; border-radius: 999px; }
+.metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.metrics > div { background: var(--background-fill-secondary); border-radius: 8px; padding: 10px 12px; }
+.metrics span { display: block; font-size: 0.8rem; color: var(--body-text-color-subdued); }
+.metrics b { font-size: 1.1rem; }
+.foot { margin-top: 16px; font-size: 0.85rem; color: var(--body-text-color-subdued); }
+.summary { margin-top: 16px; }
+table.compare { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+table.compare th { text-align: left; font-weight: 600; font-size: 0.82rem; color: var(--body-text-color-subdued);
+                   border-bottom: 1px solid var(--border-color-primary); padding: 8px 6px; }
+table.compare td { padding: 10px 6px; border-bottom: 1px solid var(--border-color-primary); }
+.cell-bar { display: inline-block; width: 70px; height: 8px; margin-right: 8px; vertical-align: middle; }
+@media (max-width: 640px) { .metrics { grid-template-columns: 1fr; } .score { font-size: 2.4rem; } }
+"""
+
+THEME = gr.themes.Soft(
+    primary_hue="indigo", neutral_hue="slate",
+    font=["Segoe UI", "system-ui", "-apple-system", "Roboto", "sans-serif"],
+)
+
 with gr.Blocks(title="Juge VLM léger") as app:
-    gr.Markdown(
-        "# Juge VLM léger\n"
-        "Un petit modèle vision-langage dit si une image correspond à un texte, en local, avec moins de 1 Go de mémoire."
+    gr.HTML(
+        '<div class="hero"><h1>Juge VLM léger</h1>'
+        "<p>Vérifiez si une image correspond à une description, avec un petit modèle vision-langage "
+        "exécuté en local.</p></div>"
     )
     with gr.Row(equal_height=False):
         with gr.Column(scale=5):
-            image = gr.Image(type="pil", label="Image", height=320)
-            text = gr.Textbox(label="Texte à vérifier (en anglais)", placeholder="a red car parked on the beach")
-            model = gr.Radio(list(MODEL_LABELS), value=list(MODEL_LABELS)[0], label="Modèle")
-            gr.Examples(examples(), [image, text], label="Exemples AGIQA-3K : accord humain faible, moyen et fort")
+            image = gr.Image(type="pil", label="Image", height=300)
+            text = gr.Textbox(label="Description (en anglais)", placeholder="a red car parked on the beach", lines=2)
+            with gr.Row():
+                model = gr.Dropdown(list(MODEL_LABELS), value=list(MODEL_LABELS)[0], label="Modèle")
+                precision = gr.Dropdown(list(PRECISION_LABELS), value=list(PRECISION_LABELS)[0], label="Précision")
+            rows, labels = examples()
+            gr.Examples(rows, [image, text], label="Exemples d'images générées par IA, avec leur note humaine",
+                        example_labels=labels)
         with gr.Column(scale=6):
-            with gr.Tab("Juger"):
-                precision = gr.Radio(list(PRECISION_LABELS), value=list(PRECISION_LABELS)[0], label="Quantification")
-                judge_btn = gr.Button("Juger", variant="primary")
-                label = gr.Label(num_top_classes=2, label="Le modèle répond")
-                details = gr.Markdown()
+            with gr.Tab("Évaluer"):
+                judge_btn = gr.Button("Évaluer", variant="primary", size="lg")
+                result = gr.HTML(EMPTY)
             with gr.Tab("Comparer les précisions"):
-                gr.Markdown("Le même couple image-texte est jugé en précision normale et en 4 bits.")
-                with_int8 = gr.Checkbox(label="Inclure le 8 bits (3 à 4 fois plus lent)", value=False)
-                compare_btn = gr.Button("Comparer", variant="primary")
-                table = gr.Dataframe(
-                    headers=["Précision", "P(oui) %", "Note /5", "Mémoire (Mo)", "Temps (ms)"],
-                    datatype=["str", "number", "number", "number", "number"], interactive=False,
-                )
-                summary = gr.Markdown()
-            with gr.Tab("Légender"):
-                gr.Markdown("Le modèle décrit l'image en une phrase, avec la quantification choisie dans l'onglet *Juger*.")
-                caption_btn = gr.Button("Légender", variant="primary")
-                caption_out = gr.Markdown()
-            with gr.Tab("À propos"):
+                with_int8 = gr.Checkbox(label="Inclure la version 8 bits (3 à 4 fois plus lente)", value=False)
+                compare_btn = gr.Button("Comparer", variant="primary", size="lg")
+                comparison = gr.HTML(EMPTY_COMPARE)
+            with gr.Accordion("Méthode et résultats du projet", open=False):
                 gr.Markdown(ABOUT)
-    gr.Markdown("<small>Le premier calcul charge le modèle et prend plus de temps. Tout s'exécute en local : aucune image n'est envoyée en ligne.</small>")
+    gr.HTML('<div class="foot" style="text-align:center">Projet 7 · Imad Bernoussi et Iliass Erraji · '
+            "Tout s'exécute en local : aucune image n'est envoyée en ligne.</div>")
 
-    judge_btn.click(judge, [image, text, model, precision], [label, details], concurrency_id="gpu", concurrency_limit=1)
-    text.submit(judge, [image, text, model, precision], [label, details], concurrency_id="gpu", concurrency_limit=1)
-    compare_btn.click(compare, [image, text, model, with_int8], [table, summary], concurrency_id="gpu", concurrency_limit=1)
-    caption_btn.click(caption, [image, model, precision], caption_out, concurrency_id="gpu", concurrency_limit=1)
+    judge_btn.click(judge, [image, text, model, precision], result, concurrency_id="gpu", concurrency_limit=1)
+    text.submit(judge, [image, text, model, precision], result, concurrency_id="gpu", concurrency_limit=1)
+    compare_btn.click(compare, [image, text, model, with_int8], comparison, concurrency_id="gpu", concurrency_limit=1)
 
 if __name__ == "__main__":
     # --share : lien public Gradio, utile sur Colab où 127.0.0.1 n'est pas accessible.
     app.launch(
         server_name="127.0.0.1", server_port=7860, share="--share" in sys.argv, inbrowser="--ouvrir" in sys.argv,
-        allowed_paths=[str(ROOT / "demo" / "exemples")], theme=gr.themes.Soft(),
+        allowed_paths=[str(ROOT / "demo" / "exemples")], theme=THEME, css=CSS, footer_links=[],
     )

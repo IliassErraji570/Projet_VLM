@@ -83,13 +83,11 @@ Tableaux complets : [`results/tables/`](results/tables/). Analyse détaillée : 
 Les latences ont été mesurées sur une carte de 8 Go qui gère le bf16 nativement.
 
 ## Démo
-Interface Gradio à quatre onglets :
-- **Juger** : verdict, P(oui), note sur 5, mémoire et temps de calcul.
-- **Comparer les précisions** : le même couple jugé en 16 bits et en 4 bits, côte à côte.
-- **Légender** : une description de l'image en une phrase.
-- **À propos** : la méthode et les résultats.
+Interface Gradio : on charge une image, on écrit une description en anglais, puis on choisit le modèle et la précision.
+- **Évaluer** : verdict, probabilité de « oui », note sur 5, mémoire et temps de calcul.
+- **Comparer les précisions** : le même couple évalué en 16 bits et en 4 bits, côte à côte.
 
-Les textes s'écrivent en anglais.
+Trois exemples d'images générées sont fournis avec leur note humaine. La méthode et les résultats sont résumés sous les onglets.
 
 ```powershell
 .venv\Scripts\python.exe demo\app.py --ouvrir     # http://127.0.0.1:7860
