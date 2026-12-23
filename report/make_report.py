@@ -94,7 +94,7 @@ def rho(d, m, v, meth):
 t = doc.add_paragraph(); r = t.add_run("De petits modèles vision-langage peuvent-ils juger des images comme des humains ?")
 r.bold, r.font.size = True, Pt(20); t.paragraph_format.space_after = Pt(4)
 P("Projet 7, option B · Évaluation de deux VLMs légers en précision normale, 8 bits et 4 bits")
-P("Auteurs : Imad Bernoussi et Iliass Erraji     Date : décembre 2026")
+P("Auteurs : Imad Bernoussi et Iliass Erraji · Décembre 2026 · Code : github.com/IliassErraji570/Projet_VLM")
 
 H("Résumé")
 P("Nous comparons les notes de deux petits modèles vision-langage (VLMs) à celles d'humains, sur 997 couples photo-légende "
@@ -130,7 +130,8 @@ H("3. Méthode")
 H("Modèles et précisions", 2)
 P("Nous testons **Qwen3.5-0.8B** (0,87 milliard de paramètres) et **SmolVLM-256M-Instruct** (environ 256 millions). Ce choix vient d'une contrainte : "
   "limiter tous les téléchargements du projet à 5 Go. Chaque modèle est chargé en bf16 (précision normale), en 8 bits (LLM.int8) et en 4 bits (NF4) "
-  "avec la bibliothèque bitsandbytes. Aucun modèle n'est réentraîné. Les images sont réduites à 512 pixels au plus, et sont identiques pour toutes les configurations.")
+  "avec la bibliothèque bitsandbytes. Sur les cartes sans bf16 natif (GTX 16xx, T4 de Colab), Qwen calcule en float16 : les scores sont identiques "
+  "et le calcul est environ 7 fois plus rapide qu'en bf16 émulé. Aucun modèle n'est réentraîné. Les images sont réduites à 512 pixels au plus, et sont identiques pour toutes les configurations.")
 H("Deux façons d'obtenir une note", 2)
 B("**Échelle chiffrée.** Le prompt décrit chaque niveau (1 à 4 ou 1 à 5). Nous lisons la probabilité de chaque chiffre et calculons la note moyenne attendue.",
   "**Oui/non.** Nous demandons « Does this image show \"…\"? » et prenons la probabilité de « yes », notée P(oui). C'est l'idée de VQAScore.")
@@ -198,8 +199,11 @@ P("Qwen sépare bien les générateurs anciens (AttnGAN, GLIDE) des plus récent
   "une partie du bon score global vient donc des grands écarts entre générateurs. Départager deux images d'un même générateur récent reste plus difficile.")
 
 H("5. Démonstration")
-P("L'application locale (Gradio) permet de charger une image, d'écrire un texte, de choisir le modèle et la quantification, puis d'obtenir une note sur 5, P(oui) ou une légende. "
-  "Elle affiche aussi le temps de calcul et la mémoire des poids, ce qui montre directement le compromis étudié. Une fois installée, elle fonctionne sans internet.")
+P("L'application locale (Gradio) permet de charger une image, d'écrire une description en anglais et de choisir le modèle et la quantification. Elle propose trois onglets :")
+B("**Évaluer** : verdict, P(oui), note sur 5, mémoire des poids et temps de calcul.",
+  "**Comparer les précisions** : le même couple évalué en 16 bits et en 4 bits, côte à côte, ce qui montre directement le compromis étudié.",
+  "**Décrire l'image** : une légende générée par le modèle.")
+P("Trois images d'AGIQA-3K sont fournies comme exemples, avec leur note humaine. Une fois installée, l'application fonctionne sans internet.")
 
 H("6. Limites")
 B("**Deux petits modèles seulement**, choisis sous une limite de 5 Go de téléchargement. Les résultats ne se généralisent pas aux VLMs plus grands.",
@@ -207,7 +211,8 @@ B("**Deux petits modèles seulement**, choisis sous une limite de 5 Go de télé
   "**Le repère humain n'est pas un plafond strict** : un expert est comparé à deux autres, alors que le VLM est comparé à la moyenne des trois.",
   "**Nombreuses comparaisons** sans correction statistique : les petites différences (autour de 0,02) sont à lire avec prudence.",
   "**Données peut-être déjà vues** : Flickr8k est public et ancien ; nous ne pouvons pas exclure sa présence dans l'entraînement des modèles.",
-  "**Latences propres à notre machine**, mesurées avec l'implémentation de référence de Qwen, plus lente que les noyaux optimisés.")
+  "**Latences propres à notre machine** (RTX 3060 Ti), mesurées avec l'implémentation de référence de Qwen, plus lente que les noyaux optimisés. "
+  "Sur une GTX 1650, une évaluation prend environ 5 secondes.")
 
 H("7. Éthique")
 P("Un score automatique ne doit pas décider seul : il reflète les habitudes de ses données et de ses annotateurs, surtout anglophones. Un générateur optimisé pour plaire au juge "
@@ -221,7 +226,8 @@ P("De petits VLMs peuvent servir de **premier filtre** pour classer des images, 
 
 H("Reproduire les résultats")
 P("Les commandes sont dans README.md. Les versions des bibliothèques sont dans requirements.txt, et les révisions exactes des modèles dans configs/model_revisions.json. "
-  "L'expérience complète prend environ 30 minutes sur notre machine.")
+  "L'expérience complète prend environ 30 minutes sur notre machine. Le notebook notebooks/colab.ipynb relance le projet sur Google Colab (GPU T4), "
+  "avec moins de 2 Go de mémoire GPU. Code : github.com/IliassErraji570/Projet_VLM.")
 H("Références")
 for x in ["Hodosh, Young, Hockenmaier (2013). Framing Image Description as a Ranking Task. JAIR. [Flickr8k]",
           "Li et al. (2023). AGIQA-3K: An Open Database for AI-Generated Image Quality Assessment. IEEE TCSVT.",

@@ -272,7 +272,11 @@ with gr.Blocks(title="Juge VLM léger") as app:
 
 if __name__ == "__main__":
     # --share : lien public Gradio, utile sur Colab où 127.0.0.1 n'est pas accessible.
-    app.launch(
-        server_name="127.0.0.1", server_port=7860, share="--share" in sys.argv, inbrowser="--ouvrir" in sys.argv,
-        allowed_paths=[str(ROOT / "demo" / "exemples")], theme=THEME, css=CSS, footer_links=[],
-    )
+    try:
+        app.launch(
+            server_name="127.0.0.1", server_port=7860, share="--share" in sys.argv, inbrowser="--ouvrir" in sys.argv,
+            allowed_paths=[str(ROOT / "demo" / "exemples")], theme=THEME, css=CSS, footer_links=[],
+        )
+    except KeyboardInterrupt:
+        # Arrêt volontaire (Ctrl+C, ou bouton stop de Colab) : pas de trace d'erreur.
+        print("Démo arrêtée.")
