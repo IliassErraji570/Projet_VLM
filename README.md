@@ -135,7 +135,7 @@ Pour refaire toute l'expérience :
 ├── demo/           application Gradio et exemples
 ├── docs/           fiche du modèle, licences, réflexion éthique
 ├── notebooks/      01 données · 02 baseline · 03 modèle · 04 évaluation · 05 démo · colab
-├── presentation/   diapositives (PPTX, PDF) et notes de l'orateur
+├── presentation/   soutenance (soutenance.pdf, notes_soutenance.md) et première version des diapositives
 ├── report/         rapport (Word, PDF) et scripts qui le génèrent
 ├── results/        notes des modèles, tableaux, figures
 └── src/            code : chargement des VLMs, données, notation, évaluation, figures
