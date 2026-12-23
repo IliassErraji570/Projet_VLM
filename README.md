@@ -117,7 +117,7 @@ Pour refaire toute l'expérience :
 .venv\Scripts\python.exe src\run_judge.py         # notation : environ 30 min, reprise automatique
 .venv\Scripts\python.exe src\evaluate.py          # tableaux
 .venv\Scripts\python.exe src\figures.py           # figures
-.venv\Scripts\python.exe report\make_report.py    # rapport Word, puis report\make_pdf.py pour le PDF
+.venv\Scripts\python.exe reportuild_report.py   # rapport PDF (8 pages), à partir de results/
 ```
 
 `run_judge.py --limit 16` fait un essai rapide dans `results/smoke/`.
@@ -147,7 +147,7 @@ Pour refaire toute l'expérience :
 ├── docs/           fiche du modèle, licences, réflexion éthique
 ├── notebooks/      01 données · 02 baseline · 03 modèle · 04 évaluation · 05 démo · colab
 ├── presentation/   diapositives de soutenance (soutenance.pdf) et notes minutées (notes_soutenance.md)
-├── report/         rapport (Word, PDF) et scripts qui le génèrent
+├── report/         rapport (rapport.pdf) et script qui le génère (build_report.py)
 ├── results/        notes des modèles, tableaux, figures
 └── src/            code : chargement des VLMs, données, notation, évaluation, figures
 ```
