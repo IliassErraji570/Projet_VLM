@@ -5,7 +5,7 @@
 ![Licence MIT](https://img.shields.io/badge/licence-MIT-green)
 ![GPU ≤ 2 Go](https://img.shields.io/badge/GPU-%E2%89%A4%202%20Go-orange)
 
-**Projet 7, option B : IA générative visuelle.** Imad Bernoussi et Iliass Erraji.
+**Projet 7: IA générative visuelle.** Imad Bernoussi et Iliass Erraji.
 
 Deux petits modèles vision-langage, **Qwen3.5-0.8B** et **SmolVLM-256M**, notent près de 2 000 couples image-texte
 déjà notés par des humains. On mesure leur accord avec les humains en précision normale, en 8 bits et en 4 bits.
