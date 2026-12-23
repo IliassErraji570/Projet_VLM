@@ -2,7 +2,6 @@
 
 [![Ouvrir dans Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/IliassErraji570/Projet_VLM/blob/main/notebooks/colab.ipynb)
 ![Python 3.12](https://img.shields.io/badge/python-3.12-blue)
-![Licence MIT](https://img.shields.io/badge/licence-MIT-green)
 ![GPU ≤ 2 Go](https://img.shields.io/badge/GPU-%E2%89%A4%202%20Go-orange)
 
 **Projet 7: IA générative visuelle.** Imad Bernoussi et Iliass Erraji.
@@ -117,7 +116,6 @@ Pour refaire toute l'expérience :
 .venv\Scripts\python.exe src\run_judge.py         # notation : environ 30 min, reprise automatique
 .venv\Scripts\python.exe src\evaluate.py          # tableaux
 .venv\Scripts\python.exe src\figures.py           # figures
-.venv\Scripts\python.exe reportuild_report.py   # rapport PDF (8 pages), à partir de results/
 ```
 
 `run_judge.py --limit 16` fait un essai rapide dans `results/smoke/`.
@@ -146,8 +144,8 @@ Pour refaire toute l'expérience :
 ├── demo/           application Gradio et exemples
 ├── docs/           fiche du modèle, licences, réflexion éthique
 ├── notebooks/      01 données · 02 baseline · 03 modèle · 04 évaluation · 05 démo · colab
-├── presentation/   diapositives de soutenance (soutenance.pdf) et notes minutées (notes_soutenance.md)
-├── report/         rapport (rapport.pdf) et script qui le génère (build_report.py)
+├── presentation/   diapositives de soutenance (soutenance.pdf, soutenance.pptx)
+├── report/         rapport final (rapport.pdf)
 ├── results/        notes des modèles, tableaux, figures
 └── src/            code : chargement des VLMs, données, notation, évaluation, figures
 ```
@@ -171,4 +169,4 @@ Détails : [`docs/fiche_modele.md`](docs/fiche_modele.md), [`docs/ethique.md`](d
 - Dettmers et al. (2023). *QLoRA: Efficient Finetuning of Quantized LLMs.* NeurIPS. [NF4]
 - Marafioti et al. (2025). *SmolVLM: Redefining small and efficient multimodal models.*
 
-Code sous licence MIT ([`LICENSE`](LICENSE)). Les modèles et les données gardent leur propre licence ([`docs/licences.md`](docs/licences.md)).
+Les modèles et les données gardent leur propre licence : voir [`docs/licences.md`](docs/licences.md).
