@@ -86,6 +86,7 @@ Les latences ont été mesurées sur une carte de 8 Go qui gère le bf16 nativem
 Interface Gradio : on charge une image, on écrit une description en anglais, puis on choisit le modèle et la précision.
 - **Évaluer** : verdict, probabilité de « oui », note sur 5, mémoire et temps de calcul.
 - **Comparer les précisions** : le même couple évalué en 16 bits et en 4 bits, côte à côte.
+- **Décrire l'image** : le modèle dit en une phrase ce qu'il voit (légende).
 
 Trois exemples d'images générées sont fournis avec leur note humaine. La méthode et les résultats sont résumés sous les onglets.
 

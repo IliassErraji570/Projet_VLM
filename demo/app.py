@@ -149,6 +149,28 @@ def compare(image, text, model_label, with_int8, progress=gr.Progress()):
 </div>"""
 
 
+EMPTY_CAPTION = (
+    '<div class="card empty">Le modèle décrit l’image en une phrase, sans description fournie, '
+    "avec le modèle et la précision choisis à gauche.</div>"
+)
+
+
+def describe(image, model_label, precision_label):
+    if image is None:
+        raise gr.Error("Ajoutez une image.")
+    vlm = get_vlm(MODEL_LABELS[model_label], PRECISION_LABELS[precision_label])
+    t = time.perf_counter()
+    text = vlm.caption(image)
+    seconds = time.perf_counter() - t
+    return f"""
+<div class="card">
+  <div class="caption">Ce que le modèle voit</div>
+  <div class="described">{html.escape(text)}</div>
+  <div class="foot">{html.escape(model_label)}, précision {html.escape(precision_label.lower())},
+  {fr(vlm.weights_mb, 0)} Mo, {_seconds(seconds)}. Astuce : copiez cette phrase dans la description pour l'évaluer.</div>
+</div>"""
+
+
 def examples():
     folder = ROOT / "demo" / "exemples"
     items = json.loads((folder / "exemples.json").read_text(encoding="utf-8"))
@@ -197,6 +219,7 @@ CSS = """
 .metrics b { font-size: 1.1rem; }
 .foot { margin-top: 16px; font-size: 0.85rem; color: var(--body-text-color-subdued); }
 .summary { margin-top: 16px; }
+.described { font-size: 1.25rem; font-weight: 600; margin-top: 8px; line-height: 1.4; }
 table.compare { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
 table.compare th { text-align: left; font-weight: 600; font-size: 0.82rem; color: var(--body-text-color-subdued);
                    border-bottom: 1px solid var(--border-color-primary); padding: 8px 6px; }
@@ -234,6 +257,9 @@ with gr.Blocks(title="Juge VLM léger") as app:
                 with_int8 = gr.Checkbox(label="Inclure la version 8 bits (3 à 4 fois plus lente)", value=False)
                 compare_btn = gr.Button("Comparer", variant="primary", size="lg")
                 comparison = gr.HTML(EMPTY_COMPARE)
+            with gr.Tab("Décrire l'image"):
+                describe_btn = gr.Button("Décrire l'image", variant="primary", size="lg")
+                description = gr.HTML(EMPTY_CAPTION)
             with gr.Accordion("Méthode et résultats du projet", open=False):
                 gr.Markdown(ABOUT)
     gr.HTML('<div class="foot" style="text-align:center">Projet 7 · Imad Bernoussi et Iliass Erraji · '
@@ -241,6 +267,7 @@ with gr.Blocks(title="Juge VLM léger") as app:
 
     judge_btn.click(judge, [image, text, model, precision], result, concurrency_id="gpu", concurrency_limit=1)
     text.submit(judge, [image, text, model, precision], result, concurrency_id="gpu", concurrency_limit=1)
+    describe_btn.click(describe, [image, model, precision], description, concurrency_id="gpu", concurrency_limit=1)
     compare_btn.click(compare, [image, text, model, with_int8], comparison, concurrency_id="gpu", concurrency_limit=1)
 
 if __name__ == "__main__":
