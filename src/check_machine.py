@@ -11,7 +11,7 @@ def main():
     except OSError as e:
         print("[ERREUR] Windows bloque PyTorch :", e)
         if getattr(e, "winerror", None) == 4551:
-            print("Cause : Smart App Control. Voir la section « Problèmes » de GUIDE_PRESENTATION.md.")
+            print("Cause : Smart App Control. Voir la section « Problèmes fréquents » du README.")
         return 1
     if torch.cuda.is_available():
         gpu = torch.cuda.get_device_properties(0)

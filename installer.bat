@@ -20,6 +20,6 @@ pause
 exit /b 0
 :erreur
 echo.
-echo *** Un probleme est survenu : lisez le message ci-dessus et GUIDE_PRESENTATION.md ***
+echo *** Un probleme est survenu : lisez le message ci-dessus et la section Problemes frequents du README ***
 pause
 exit /b 1

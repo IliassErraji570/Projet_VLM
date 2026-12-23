@@ -23,9 +23,10 @@ Aucun modèle n'est réentraîné, et tout s'exécute en local.
 3. [Résultats](#résultats)
 4. [Démo](#démo)
 5. [Lancer le projet](#lancer-le-projet)
-6. [Organisation du dépôt](#organisation-du-dépôt)
-7. [Limites et éthique](#limites-et-éthique)
-8. [Références](#références)
+6. [Problèmes fréquents](#problèmes-fréquents)
+7. [Organisation du dépôt](#organisation-du-dépôt)
+8. [Limites et éthique](#limites-et-éthique)
+9. [Références](#références)
 
 ## Questions étudiées
 1. **Accord.** Un petit VLM classe-t-il les images comme des humains ?
@@ -119,13 +120,23 @@ Pour refaire toute l'expérience :
 .venv\Scripts\python.exe report\make_report.py    # rapport Word, puis report\make_pdf.py pour le PDF
 ```
 
-`run_judge.py --limit 16` fait un essai rapide dans `results/smoke/`. Dans VS Code : *Terminal → Exécuter la tâche*.
+`run_judge.py --limit 16` fait un essai rapide dans `results/smoke/`.
 
 **Reproductibilité.**
 - Graine fixée à 42 et révisions des modèles figées.
 - Versions exactes dans [`requirements.txt`](requirements.txt).
 - Téléchargements plafonnés à 5 Go et enregistrés.
 - Sur les cartes sans bf16 natif (GTX 16xx, T4), Qwen calcule en float16 : mêmes scores, 7 fois plus rapide (voir `src/vlm.py`).
+
+## Problèmes fréquents
+- **« An Application Control policy has blocked this file ».** C'est Smart App Control, une protection de Windows 11 qui bloque PyTorch, car il n'est pas signé numériquement.
+  La désactiver affaiblit la protection de tout le PC, et selon la version de Windows, la réactiver peut demander une réinitialisation.
+  Si vous préférez la garder, utilisez Google Colab.
+- **Carte NVIDIA non détectée.** Mettez à jour le pilote NVIDIA, ou choisissez la précision normale (seule possible sur processeur).
+- **Mémoire GPU insuffisante.** Fermez les autres programmes, ou choisissez SmolVLM ou la version 4 bits.
+- **La démo affiche une ancienne version, ou ne démarre pas.** Une démo tourne déjà sur le port 7860 : fermez sa fenêtre, relancez `lancer_demo.bat`, puis rechargez la page.
+- **Premier calcul lent.** Le premier calcul charge le modèle : évaluez une image quelques minutes avant une présentation.
+- **Images des jeux de données absentes.** Elles ne sont pas dans le dépôt, car les photos Flickr8k ne doivent pas être redistribuées. Lancez `src/data.py` (environ 0,1 Go).
 
 ## Organisation du dépôt
 
@@ -135,7 +146,7 @@ Pour refaire toute l'expérience :
 ├── demo/           application Gradio et exemples
 ├── docs/           fiche du modèle, licences, réflexion éthique
 ├── notebooks/      01 données · 02 baseline · 03 modèle · 04 évaluation · 05 démo · colab
-├── presentation/   soutenance (soutenance.pdf, notes_soutenance.md) et première version des diapositives
+├── presentation/   diapositives de soutenance (soutenance.pdf) et notes minutées (notes_soutenance.md)
 ├── report/         rapport (Word, PDF) et scripts qui le génèrent
 ├── results/        notes des modèles, tableaux, figures
 └── src/            code : chargement des VLMs, données, notation, évaluation, figures
