@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 import gradio as gr
+import torch
 
 from vlm import MODEL_NAMES, VLM, load_image
 
@@ -115,6 +116,8 @@ def judge(image, text, model_label, precision_label):
 
 def compare(image, text, model_label, with_int8, progress=gr.Progress()):
     img, text = _check(image, text)
+    if not torch.cuda.is_available():
+        raise gr.Error("La comparaison des précisions demande une carte NVIDIA : sans elle, seule la précision normale fonctionne.")
     key = MODEL_LABELS[model_label]
     precisions = ["bf16", "int8", "nf4"] if with_int8 else ["bf16", "nf4"]
     rows = []

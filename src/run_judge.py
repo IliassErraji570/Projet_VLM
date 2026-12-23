@@ -62,15 +62,23 @@ def judge(vlm, df, points, batch_size, blind=False, partial=None):
     return pd.DataFrame(rows, columns=COLUMNS)
 
 
+GPU = torch.cuda.is_available()
+
+
+def _sync():
+    if GPU:
+        torch.cuda.synchronize()
+
+
 def benchmark(vlm, df, points, n):
     """Latence image par image (lot de 1), après échauffement."""
     times = []
     for i, r in enumerate(df.head(n + 3).itertuples()):
         image = load_image(ROOT / r.path)
-        torch.cuda.synchronize()
+        _sync()
         t = time.perf_counter()
         vlm.score_scale([image], [r.text], points)
-        torch.cuda.synchronize()
+        _sync()
         if i >= 3:
             times.append(time.perf_counter() - t)
     return float(np.median(times) * 1000), float(np.percentile(times, 95) * 1000)
@@ -84,9 +92,14 @@ def main():
     args = ap.parse_args()
     out = ROOT / "results" / ("smoke" if args.limit else "scores")
     out.mkdir(parents=True, exist_ok=True)
+    precisions = args.precisions
+    if not GPU and set(precisions) - {"bf16"}:
+        print("Pas de GPU NVIDIA : les versions 8 bits et 4 bits sont sautées, seule la précision normale est calculée.", flush=True)
+        precisions = [p for p in precisions if p == "bf16"]
+    n_bench = 5 if args.limit else CONFIG["benchmark_images"]  # essai rapide : latence sur 5 images seulement
 
     for key in args.models:
-        for precision in args.precisions:
+        for precision in precisions:
             variants = [False, True] if precision == "bf16" else [False]
             jobs = [(d, b) for d in DATASETS for b in variants]
             path = lambda d, b: out / f"{key}_{precision}{'_blind' if b else ''}_{d}.csv"
@@ -95,12 +108,15 @@ def main():
             if not jobs and perf_path.exists():
                 print("déjà fait :", key, precision, flush=True)
                 continue
-            torch.cuda.reset_peak_memory_stats()
+            if GPU:
+                torch.cuda.reset_peak_memory_stats()
             vlm = VLM(key, precision)
-            perf = {"weights_mb": torch.cuda.memory_allocated() / 1e6}
+            weights = torch.cuda.memory_allocated() if GPU else vlm.model.get_memory_footprint()
+            perf = {"weights_mb": weights / 1e6, "device": vlm.device}
             first = next(iter(DATASETS))
-            med, p95 = benchmark(vlm, load_pairs(first), DATASETS[first]["points"], CONFIG["benchmark_images"])
-            perf.update(latency_ms_median=med, latency_ms_p95=p95, peak_mb=torch.cuda.max_memory_allocated() / 1e6)
+            med, p95 = benchmark(vlm, load_pairs(first), DATASETS[first]["points"], n_bench)
+            peak = torch.cuda.max_memory_allocated() / 1e6 if GPU else None  # pic GPU : sans objet sur processeur
+            perf.update(latency_ms_median=med, latency_ms_p95=p95, peak_mb=peak)
             perf_path.write_text(json.dumps(perf, indent=2))
             for d, blind in jobs:
                 df = load_pairs(d)
@@ -113,7 +129,7 @@ def main():
                 if partial is not None:
                     partial.unlink(missing_ok=True)
                 print(f"{key} {precision} {d} {'aveugle ' if blind else ''}: {len(df)} couples en {time.time() - t:.0f} s", flush=True)
-            print("  ", {k: round(v, 1) for k, v in perf.items()}, flush=True)
+            print("  ", {k: round(v, 1) if isinstance(v, float) else v for k, v in perf.items()}, flush=True)
             vlm.close()
 
 

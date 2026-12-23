@@ -50,7 +50,9 @@ def compute_dtype(key, device):
     environ 7 fois plus lent (38 s contre 5,6 s par notation sur une GTX 1650), alors que float16 donne les mêmes
     scores. SmolVLM reste plus rapide en bf16 émulé : il le garde.
     """
-    if device == "cuda" and key == "qwen" and not torch.cuda.is_bf16_supported(including_emulation=False):
+    if device == "cpu":
+        return torch.float32  # sur processeur, bf16 est lent : float32 est le format natif
+    if key == "qwen" and not torch.cuda.is_bf16_supported(including_emulation=False):
         return torch.float16
     return torch.bfloat16
 
@@ -137,4 +139,5 @@ class VLM:
     def close(self):
         self.model = None
         gc.collect()
-        torch.cuda.empty_cache()
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
